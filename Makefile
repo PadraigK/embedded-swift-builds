@@ -1,6 +1,7 @@
 # make emsdk GODOT=<version>
 #   Installs the Emscripten that Godot <version>'s web templates are built with, into ~/emsdk/<emscripten version>.
 # make concurrency GODOT=<version> SWIFT=<version> SWIFT_SOURCE=<a Swift checkout holding the release's tag>
+#   For a development snapshot, also TAG=<the snapshot's tag>, as in SWIFT=6.5-dev TAG=swift-DEVELOPMENT-SNAPSHOT-2026-11-29-a.
 #   Builds Embedded _Concurrency for the web into out/swift<version>-emscripten<version>/, with the swiftc on PATH.
 
 GODOT_FILE = godot/$(GODOT).mk
@@ -13,7 +14,7 @@ EMSDK = $(HOME)/emsdk/$(EMSCRIPTEN)
 EMCC = $(EMSDK)/upstream/emscripten/emcc
 
 PAIR = swift$(SWIFT)-emscripten$(EMSCRIPTEN)
-TAG = swift-$(SWIFT)-RELEASE
+TAG ?= swift-$(SWIFT)-RELEASE
 BUILD = $(HOME)/.embedded-swift-builds/$(PAIR)
 OUT = out/$(PAIR)
 BIN = $(dir $(realpath $(shell command -v swiftc)))
