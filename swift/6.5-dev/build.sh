@@ -64,7 +64,10 @@ echo "Swift half: ${#SOURCES[@]} files"
   -c -o "$BUILD/_Concurrency.o" \
   "${SOURCES[@]}" > "$BUILD/swift.log" 2>&1 || { cat "$BUILD/swift.log"; exit 1; }
 
-FLAGS=(--target=wasm32-unknown-emscripten -fPIC -Os -std=c++17
+# -mtail-call: games compile with wasm tail calls (esg), and from 6.5 Swift's async calling convention on wasm depends on
+# them, so the runtime's async entry points (swift_continuation_await, swift_task_switch …) must be built the same way
+# or the link pairs mismatched signatures, which trap.
+FLAGS=(--target=wasm32-unknown-emscripten -fPIC -mtail-call -Os -std=c++17
   -ffreestanding -fno-exceptions -fno-cxx-exceptions -fno-unwind-tables -fno-rtti
   -ffunction-sections -fdata-sections -fswift-async-fp=never -fvisibility=hidden
   -nostdinc -nostdinc++
@@ -89,3 +92,17 @@ done < "$LISTS/c-sources.txt"
 echo "C++ half: $count files"
 
 "$BIN/llvm-ar" rcs "$OUT/libswift_Concurrency.a" "$BUILD/_Concurrency.o" "$BUILD"/runtime/*.o || exit 1
+
+# The platform layer (swift/EmbeddedPlatform.h) that 6.5's Embedded runtime and _Concurrency call for memory, randomness,
+# output, locks and thread-local storage. The toolchain ships these for wasm32-unknown-none-wasm without -fPIC, for
+# static programs; a Godot web side module needs position-independent code, so they're built here from the same source,
+# as stdlib/public/EmbeddedPlatform/CMakeLists.txt builds them for a triple without an OS (no clock file).
+for lib in EmbeddedPlatformPOSIX EmbeddedPlatformSingleThreaded; do
+  "$BIN/swiftc" -target wasm32-unknown-none-wasm -enable-experimental-feature Embedded \
+    -enable-experimental-feature Extern -enable-experimental-feature AllowRuntimeSymbolDeclarations -enable-builtin-module \
+    -parse-as-library -wmo -Osize -Xcc -fPIC -Xfrontend -disable-stack-protector -module-name "$lib" \
+    -c "$SRC/stdlib/public/EmbeddedPlatform/$lib.swift" -o "$BUILD/$lib.o" > "$BUILD/$lib.log" 2>&1 \
+    || { cat "$BUILD/$lib.log"; exit 1; }
+  "$BIN/llvm-ar" rcs "$OUT/libswift$lib.a" "$BUILD/$lib.o" || exit 1
+done
+echo "Platform layer: libswiftEmbeddedPlatformPOSIX.a, libswiftEmbeddedPlatformSingleThreaded.a"
