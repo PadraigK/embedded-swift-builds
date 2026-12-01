@@ -11,6 +11,9 @@ on:
       swift:
         description: Swift release, a folder in swift/
         default: "6.4.0"
+      tag:
+        description: A main development snapshot's tag (swift-DEVELOPMENT-SNAPSHOT-…) for a -dev Swift folder; empty for a release
+        default: ""
       release:
         description: Publish the build as a release named for the pair
         type: boolean
@@ -25,23 +28,32 @@ jobs:
     env:
       GODOT: ${{ inputs.godot || '4.8' }}
       SWIFT: ${{ inputs.swift || '6.4.0' }}
+      TAG: ${{ inputs.tag || '' }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Swift toolchain
         run: |
-          curl -sfL "https://download.swift.org/swift-$SWIFT-release/ubuntu2404/swift-$SWIFT-RELEASE/swift-$SWIFT-RELEASE-ubuntu24.04.tar.gz" | tar -xz -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/swift-$SWIFT-RELEASE-ubuntu24.04/usr/bin" >> "$GITHUB_PATH"
+          case "$TAG" in
+            "")
+              curl -sfL "https://download.swift.org/swift-$SWIFT-release/ubuntu2404/swift-$SWIFT-RELEASE/swift-$SWIFT-RELEASE-ubuntu24.04.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+              echo "$RUNNER_TEMP/swift-$SWIFT-RELEASE-ubuntu24.04/usr/bin" >> "$GITHUB_PATH" ;;
+            swift-DEVELOPMENT-SNAPSHOT-*)
+              curl -sfL "https://download.swift.org/development/ubuntu2404/$TAG/$TAG-ubuntu24.04.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+              echo "$RUNNER_TEMP/$TAG-ubuntu24.04/usr/bin" >> "$GITHUB_PATH" ;;
+            *)
+              echo "tag $TAG: only main development snapshots (swift-DEVELOPMENT-SNAPSHOT-…) for now" >&2; exit 1 ;;
+          esac
 
       - name: Swift source
-        run: git clone --quiet --depth 1 --no-checkout --branch "swift-$SWIFT-RELEASE" https://github.com/swiftlang/swift.git "$RUNNER_TEMP/swift"
+        run: git clone --quiet --depth 1 --no-checkout --branch "${TAG:-swift-$SWIFT-RELEASE}" https://github.com/swiftlang/swift.git "$RUNNER_TEMP/swift"
 
       - name: Build
-        run: make concurrency GODOT="$GODOT" SWIFT="$SWIFT" SWIFT_SOURCE="$RUNNER_TEMP/swift"
+        run: make concurrency GODOT="$GODOT" SWIFT="$SWIFT" SWIFT_SOURCE="$RUNNER_TEMP/swift" ${TAG:+TAG="$TAG"}
 
       - name: Package
         run: |
-          PAIR=$(make -s pair GODOT="$GODOT" SWIFT="$SWIFT")
+          PAIR=$(make -s pair GODOT="$GODOT" SWIFT="$SWIFT" ${TAG:+TAG="$TAG"})
           echo "PAIR=$PAIR" >> "$GITHUB_ENV"
           tar -czf "$PAIR.tar.gz" -C out "$PAIR"
 

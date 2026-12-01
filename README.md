@@ -19,13 +19,13 @@ Most of the code here was written by an LLM.
 
 ## Output
 
-One folder for each pair of Swift release and Emscripten version, such as `out/swift6.4.0-emscripten6.0.12/`:
+One folder for each pair of Swift release and Emscripten version, such as `out/swift6.4.0-emscripten6.0.12/`. A build from a development snapshot carries the snapshot's date, as in `out/swift6.5-dev-2026-11-29-a-emscripten6.0.12/`, since a module loads only in the compiler that built it:
 
 - `wasm32-unknown-none-wasm/`: `_Concurrency.swiftmodule` and `libswift_Concurrency.a`, laid out as in an esg pack's folder for that target. From 6.5 also the platform layer's two archives.
 - `LICENSE.txt`: Swift's license.
 - `BUILD.txt`: this repo's commit, the Swift tag, the Godot and Emscripten versions, and the compiler.
 
-The GitHub workflow builds the folder on every push to main and keeps it as the run's artifact. Run by hand with `release` ticked, it publishes the folder as a release named for the pair. Publishing stops if the pair already has a release.
+The GitHub workflow builds the folder on every push to main and keeps it as the run's artifact. Run by hand with `release` ticked, it publishes the folder as a release named for the pair. For a development snapshot, run it by hand with the `-dev` Swift folder and the snapshot's tag (`swift=6.5-dev`, `tag=swift-DEVELOPMENT-SNAPSHOT-2026-11-29-a`): it takes swift.org's snapshot toolchain and Swift's source at that tag. Publishing stops if the pair already has a release.
 
 ## Steps
 

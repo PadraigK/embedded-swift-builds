@@ -3,6 +3,7 @@
 # make concurrency GODOT=<version> SWIFT=<version> SWIFT_SOURCE=<a Swift checkout holding the release's tag>
 #   For a development snapshot, also TAG=<the snapshot's tag>, as in SWIFT=6.5-dev TAG=swift-DEVELOPMENT-SNAPSHOT-2026-11-29-a.
 #   Builds Embedded _Concurrency for the web into out/swift<version>-emscripten<version>/, with the swiftc on PATH.
+#   A snapshot's date goes in the name too, as in out/swift6.5-dev-2026-11-29-a-emscripten6.0.12/.
 
 GODOT_FILE = godot/$(GODOT).mk
 ifeq ($(wildcard $(GODOT_FILE)),)
@@ -13,8 +14,10 @@ include $(GODOT_FILE)
 EMSDK = $(HOME)/emsdk/$(EMSCRIPTEN)
 EMCC = $(EMSDK)/upstream/emscripten/emcc
 
-PAIR = swift$(SWIFT)-emscripten$(EMSCRIPTEN)
 TAG ?= swift-$(SWIFT)-RELEASE
+# A module loads only in the compiler that built it, so a build from a development snapshot is named for the snapshot.
+SNAPSHOT = $(if $(findstring -SNAPSHOT-,$(TAG)),-$(lastword $(subst -SNAPSHOT-, ,$(TAG))))
+PAIR = swift$(SWIFT)$(SNAPSHOT)-emscripten$(EMSCRIPTEN)
 BUILD = $(HOME)/.embedded-swift-builds/$(PAIR)
 OUT = out/$(PAIR)
 BIN = $(dir $(realpath $(shell command -v swiftc)))
